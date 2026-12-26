@@ -1,19 +1,18 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 
-import 'auth_service.dart';
+import '../services/auth_service.dart';
+import 'register_screen.dart';
 
-class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
 
   @override
-  State<RegisterScreen> createState() => _RegisterScreenState();
+  State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _RegisterScreenState extends State<RegisterScreen> {
+class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-
-  final _nameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
@@ -24,32 +23,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   void dispose() {
-    _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
-  Future<void> _register() async {
+  Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _loading = true);
 
     try {
-      await _authService.register(
-        fullName: _nameController.text,
+      await _authService.login(
         email: _emailController.text,
         password: _passwordController.text,
       );
 
-      // Firebase automatically signs in the newly created user.
-      // AuthGate will navigate to HomeScreen.
+      // AuthGate will automatically navigate
+      // when Firebase authentication changes.
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message ?? 'Registration failed')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message ?? 'Login failed')));
     } catch (e) {
       if (!mounted) return;
 
@@ -65,7 +61,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Create Account')),
+      appBar: AppBar(title: const Text('Notely Login')),
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -74,30 +70,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                const Icon(
+                  Icons.menu_book_rounded,
+                  size: 70,
+                  color: Colors.indigo,
+                ),
+                const SizedBox(height: 20),
+
                 const Text(
-                  'Join Notely',
+                  'Welcome Back',
                   style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                 ),
 
                 const SizedBox(height: 30),
-
-                TextFormField(
-                  controller: _nameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Full Name',
-                    prefixIcon: Icon(Icons.person_outline),
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (value) {
-                    if (value == null || value.trim().isEmpty) {
-                      return 'Full name is required';
-                    }
-
-                    return null;
-                  },
-                ),
-
-                const SizedBox(height: 16),
 
                 TextFormField(
                   controller: _emailController,
@@ -147,10 +132,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       return 'Password is required';
                     }
 
-                    if (value.length < 6) {
-                      return 'Password must be at least 6 characters';
-                    }
-
                     return null;
                   },
                 ),
@@ -161,11 +142,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   width: double.infinity,
                   height: 50,
                   child: ElevatedButton(
-                    onPressed: _loading ? null : _register,
+                    onPressed: _loading ? null : _login,
                     child: _loading
                         ? const CircularProgressIndicator()
-                        : const Text('Create Account'),
+                        : const Text('Login'),
                   ),
+                ),
+
+                const SizedBox(height: 16),
+
+                TextButton(
+                  onPressed: _loading
+                      ? null
+                      : () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const RegisterScreen(),
+                            ),
+                          );
+                        },
+                  child: const Text("Don't have an account? Register"),
                 ),
               ],
             ),
